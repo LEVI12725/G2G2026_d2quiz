@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Game2Give2026 Destinyクイズ</title>
+  <style>
+    :root{
+      --bg:#0b0e14; --card:#12182a; --card2:#0e1430;
+      --line:#26304f; --line2:#2a3560; --accent:#6b84de;
+      --text:#e9eefc; --muted:#a9b6da; --ok:#7ee3b4; --ng:#ff9aa5;
+    }
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;margin:0;background:var(--bg);color:var(--text)}
+    .wrap{max-width:860px;margin:0 auto;padding:24px}
+    h1{font-size:22px;margin:0 0 8px}
+    .small{font-size:12px;color:var(--muted);line-height:1.5}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin:12px 0}
+    .qmeta{display:flex;gap:10px;align-items:center;color:var(--muted);font-size:13px;margin-bottom:8px;flex-wrap:wrap}
+    .pill{border:1px solid #33406a;border-radius:999px;padding:2px 10px}
+    .qtext{font-size:18px;line-height:1.5;margin:8px 0 14px}
+    .choices{display:grid;gap:10px}
+    button.choice{all:unset;cursor:pointer;background:var(--card2);border:1px solid var(--line2);border-radius:12px;padding:12px 14px;line-height:1.4}
+    button.choice:hover{border-color:var(--accent)}
+    button.choice[disabled]{opacity:.65;cursor:not-allowed}
+    .result{margin-top:12px;border-top:1px dashed var(--line2);padding-top:12px}
+    .ok{color:var(--ok);font-weight:700}
+    .ng{color:var(--ng);font-weight:700}
+    .reason{color:#cdd7f3;margin-top:6px;line-height:1.55}
+    .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+    .btn{all:unset;cursor:pointer;background:#1b2550;border:1px solid #3b4a86;border-radius:12px;padding:10px 14px}
+    .btn:hover{border-color:var(--accent)}
+    .btn.secondary{background:var(--card2)}
+    .score{color:var(--muted)}
+    input[type="text"]{
+      width:min(420px,100%);
+      background:var(--card2);
+      color:var(--text);
+      border:1px solid var(--line2);
+      border-radius:12px;
+      padding:10px 12px;
+      font-size:16px;
+      outline:none;
+    }
+    input[type="text"]:focus{border-color:var(--accent)}
+    .hr{height:1px;background:var(--line2);opacity:.7;margin:12px 0}
+    .center{display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+    .big{font-size:18px;line-height:1.6}
+    .note{background:rgba(107,132,222,.12);border:1px solid rgba(107,132,222,.35);border-radius:12px;padding:12px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Game2Give2026 Destinyクイズ</h1>
+    <div class="small">※4択クイズです。<br/>選択肢をタップするとすぐに回答が出ますのでご注意ください。<br/>最後にスコア画面が出ます。</div>
+
+    <div class="card" id="startCard">
+      <div class="qmeta"><span class="pill">START</span><span class="score">名前を入力して開始</span></div>
+      <div class="center">
+        <div class="big">プレイヤー名：</div>
+        <input id="nameInput" type="text" placeholder="例：LEVI" maxlength="24" />
+        <div class="row">
+          <button class="btn" id="startBtn">クイズ開始 →</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="quizCard" style="display:none;">
+      <div class="qmeta">
+        <span class="pill" id="qIndex">Q1</span>
+        <span class="score" id="progress">0 / 0</span>
+      </div>
+      <div class="qtext" id="qText"></div>
+      <div class="choices" id="choices"></div>
+
+      <div class="result" id="result" style="display:none;">
+        <div id="judge"></div>
+        <div class="reason" id="reason"></div>
+      </div>
+
+      <div class="row">
+        <button class="btn secondary" id="prevBtn">← 前へ</button>
+        <button class="btn" id="nextBtn">次へ →</button>
+        <span class="score" id="score"></span>
+      </div>
+    </div>
+
+    <div class="card" id="scoreCard" style="display:none;">
+      <div class="qmeta"><span class="pill">RESULT</span><span class="score">スコア画面</span></div>
+      <div class="big" id="finalText"></div>
+      <div class="hr"></div>
+      <div class="note">
+        <div class="big">
+          お疲れ様でした！<br/><strong>スコア画面をスクリーンショット</strong>して、<br/>
+          <strong>Xのリプライに貼ってください</strong>（結果報告用です）。
+        </div>
+      </div>
+      <div class="row" style="margin-top:14px;">
+        <button class="btn secondary" id="restartBtn">もう一回やる</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const quiz = [
+    {
+      q: "ゴーストがガーディアンを蘇生できるのは、「魂」ではなく何を元にしているから？",
+      choices: ["感情", "情報", "記憶", "祈り"],
+      answer: 1,
+      reason: "ゴーストは“魂”を呼び戻すというより、存在情報（記録・パターン）をもとに再構築する、と解釈される文脈があるため。"
+    },
+    {
+      q: "目撃者の目的は？",
+      choices: ["世界線の滅亡", "救済", "ティータイム", "洗脳"],
+      answer: 1,
+      reason: "目撃者（The Witness）は“救済”を掲げるが、その救済は世界を固定化・終端へ導く思想として描かれる。"
+    },
+    {
+      q: "トラベラーは人類に“光”を与えたが、それと同時に何を引き寄せてしまった（と語られがち）？",
+      choices: ["暗黒", "別の世界線", "ナイン", "怠惰な気持ち"],
+      answer: 0,
+      reason: "トラベラーの存在が“暗黒（Darkness）”側との対立構造を強め、結果的に引き寄せた、という語られ方がある。"
+    },
+    {
+      q: "トルン（Thorn）が特別に恐れられた理由は？",
+      choices: ["弾薬が無限だったから", "ガーディアンを“完全な死”に追いやる可能性があったから", "射程が200だったから", "撃つとセーブデータが消えたから"],
+      answer: 1,
+      reason: "トルンは光を蝕む危険性が語られ、復活の前提を揺るがす“完全な死”の可能性が示唆されたため。"
+    },
+    {
+      q: "多くのエキゾチック装備のフレーバーテキストに共通しやすい特徴は？",
+      choices: ["性能を数字で詳しく説明している", "世界観や思想を断片的に語っている", "必ずギャグで終わる", "必ずPvPの指南が入る"],
+      answer: 1,
+      reason: "Destinyのフレーバーテキストは“説明書”というより、世界観・思想・悲劇・選択を断片で示す役割が強い。"
+    }
+  ];
+
+  let i = 0;
+  let correct = 0;
+  const answered = Array(quiz.length).fill(null);
+  let playerName = "ゲスト";
+
+  const startCard = document.getElementById("startCard");
+  const quizCard = document.getElementById("quizCard");
+  const scoreCard = document.getElementById("scoreCard");
+
+  const nameInput = document.getElementById("nameInput");
+  const startBtn = document.getElementById("startBtn");
+
+  const qIndex = document.getElementById("qIndex");
+  const qText = document.getElementById("qText");
+  const choicesEl = document.getElementById("choices");
+  const resultEl = document.getElementById("result");
+  const judgeEl = document.getElementById("judge");
+  const reasonEl = document.getElementById("reason");
+  const prevBtn = document.getElementById("prevBtn");
+  const nextBtn = document.getElementById("nextBtn");
+  const scoreEl = document.getElementById("score");
+  const progressEl = document.getElementById("progress");
+
+  const finalText = document.getElementById("finalText");
+  const restartBtn = document.getElementById("restartBtn");
+
+  function showStart(){ startCard.style.display=""; quizCard.style.display="none"; scoreCard.style.display="none"; }
+  function showQuiz(){ startCard.style.display="none"; quizCard.style.display=""; scoreCard.style.display="none"; }
+  function showScore(){ startCard.style.display="none"; quizCard.style.display="none"; scoreCard.style.display=""; }
+
+  function render() {
+    const item = quiz[i];
+    qIndex.textContent = `Q${i+1}`;
+    qText.textContent = item.q;
+
+    const done = answered.filter(v => v !== null).length;
+    progressEl.textContent = `${done} / ${quiz.length}`;
+
+    choicesEl.innerHTML = "";
+    item.choices.forEach((c, idx) => {
+      const btn = document.createElement("button");
+      btn.className = "choice";
+      btn.textContent = c;
+      btn.onclick = () => choose(idx);
+      if (answered[i] !== null) btn.disabled = true;
+      choicesEl.appendChild(btn);
+    });
+
+    if (answered[i] === null) {
+      resultEl.style.display = "none";
+    } else {
+      showResult(answered[i], item);
+    }
+
+    prevBtn.disabled = (i === 0);
+    nextBtn.disabled = (i === quiz.length - 1);
+    scoreEl.textContent = `スコア: ${correct} / ${quiz.length}`;
+  }
+
+  function showResult(isCorrect, item) {
+    resultEl.style.display = "block";
+    judgeEl.innerHTML = isCorrect ? `<span class="ok">正解 ✅</span>` : `<span class="ng">不正解 ❌</span>`;
+    reasonEl.textContent = item.reason;
+  }
+
+  function choose(idx) {
+    const item = quiz[i];
+    if (answered[i] !== null) return;
+
+    const isCorrect = (idx === item.answer);
+    answered[i] = isCorrect;
+    if (isCorrect) correct += 1;
+
+    [...choicesEl.querySelectorAll("button.choice")].forEach(b => b.disabled = true);
+    showResult(isCorrect, item);
+    scoreEl.textContent = `スコア: ${correct} / ${quiz.length}`;
+
+    const done = answered.filter(v => v !== null).length;
+    progressEl.textContent = `${done} / ${quiz.length}`;
+    if (done === quiz.length) {
+      setTimeout(() => {
+        finalText.innerHTML =
+          `プレイヤー：<strong>${escapeHtml(playerName)}</strong><br/>` +
+          `最終スコア：<strong>${correct} / ${quiz.length}</strong>`;
+        showScore();
+      }, 450);
+    }
+  }
+
+  prevBtn.onclick = () => { i = Math.max(0, i-1); render(); };
+  nextBtn.onclick = () => { i = Math.min(quiz.length-1, i+1); render(); };
+
+  startBtn.onclick = () => {
+    const v = (nameInput.value || "").trim();
+    playerName = v.length ? v : "ゲスト";
+    showQuiz();
+    render();
+  };
+
+  restartBtn.onclick = () => {
+    i = 0; correct = 0;
+    for (let k=0;k<answered.length;k++) answered[k] = null;
+    resultEl.style.display = "none";
+    showStart();
+  };
+
+  function escapeHtml(str){
+    return str.replace(/[&<>"']/g, m => (
+      {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]
+    ));
+  }
+
+  showStart();
+</script>
+</body>
+</html>
